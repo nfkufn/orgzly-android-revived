@@ -7,7 +7,6 @@ import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.longClick
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -15,6 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.appbar.MaterialToolbar
 import com.orgzly.R
 import com.orgzly.android.OrgzlyTest
 import com.orgzly.android.espresso.util.EspressoUtils.onBook
@@ -133,16 +133,27 @@ class SpeechNotesTest : OrgzlyTest() {
     @Test
     fun dimAndUndimOnlyTheSelectedNote() {
         onNoteInBook(1).perform(longClick())
-        openActionBarOverflowOrOptionsMenu(context)
-        onView(withText(R.string.speech_undim)).perform(click())
+        clickDimAction(R.string.speech_undim)
         assertAlpha(1, 1f)
 
         onNoteInBook(2).perform(longClick())
-        openActionBarOverflowOrOptionsMenu(context)
-        onView(withText(R.string.speech_dim)).perform(click())
+        clickDimAction(R.string.speech_dim)
         assertAlpha(1, 1f)
         assertAlpha(2, 0.45f)
         assertAlpha(3, 1f)
+    }
+
+    private fun clickDimAction(title: Int) {
+        scenario.onActivity { activity ->
+            val toolbar = activity.findViewById<MaterialToolbar>(R.id.top_toolbar)
+            val action = checkNotNull(toolbar.menu.findItem(R.id.speech_toggle_dim)) {
+                "The notebook toolbar did not enter note selection mode"
+            }
+            assertTrue("The dimming action must be visible for one selected note", action.isVisible)
+            assertEquals(activity.getString(title), action.title.toString())
+            assertTrue("The notebook toolbar must open its overflow menu", toolbar.showOverflowMenu())
+        }
+        onView(withText(title)).perform(click())
     }
 
     private fun elapsedSeconds(): Int {
