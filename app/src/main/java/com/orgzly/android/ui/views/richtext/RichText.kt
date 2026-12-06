@@ -10,6 +10,9 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.Log
 import android.util.TypedValue
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -23,6 +26,7 @@ import com.orgzly.android.ui.util.styledAttributes
 import com.orgzly.android.ui.views.style.CheckboxSpan
 import com.orgzly.android.ui.views.style.DrawerMarkerSpan
 import com.orgzly.android.ui.views.style.DrawerSpan
+import com.orgzly.android.ui.views.style.SpeechHighlight
 import com.orgzly.android.util.LogUtils
 import com.orgzly.android.util.OrgFormatter
 
@@ -77,6 +81,7 @@ class RichText(context: Context, attrs: AttributeSet?) :
 
     private val richTextEdit: RichTextEdit
     private val richTextView: RichTextView
+    private var speechTypefaces: List<Typeface?>? = null
 
     init {
         parseAttrs(attrs)
@@ -178,11 +183,64 @@ class RichText(context: Context, attrs: AttributeSet?) :
         }
     }
 
-    fun setSourceText(text: CharSequence?) {
+    fun setSourceText(text: CharSequence?) = setSourceText(text, null)
+
+    fun setSourceText(text: CharSequence?, highlights: String?) {
         richTextEdit.setText(text)
+        richTextEdit.text?.let { SpeechHighlight.apply(it, highlights) }
 
         if (richTextView.visibility == View.VISIBLE) {
             parseAndSetViewText()
+        }
+    }
+
+    fun updateSourceText(text: String) {
+        val editable = richTextEdit.text ?: return
+        val previous = editable.toString()
+        val limit = minOf(previous.length, text.length)
+        var prefix = 0
+        while (prefix < limit && previous[prefix] == text[prefix]) prefix++
+        var suffix = 0
+        while (suffix < limit - prefix &&
+            previous[previous.lastIndex - suffix] == text[text.lastIndex - suffix]) suffix++
+        editable.replace(prefix, previous.length - suffix, text, prefix, text.length - suffix)
+        if (richTextView.isVisible) parseAndSetViewText()
+    }
+
+    fun highlightRanges(normalized: String): String =
+        richTextEdit.text?.let { SpeechHighlight.encode(it, normalized) }.orEmpty()
+
+    fun enableHighlightSelection() {
+        richTextEdit.customSelectionActionModeCallback = object : ActionMode.Callback {
+            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = true
+
+            override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+                if (menu.findItem(R.id.speech_highlight_selection) != null) return false
+                menu.add(Menu.NONE, R.id.speech_highlight_selection, Menu.NONE, R.string.speech_highlight)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                return true
+            }
+
+            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+                if (item.itemId != R.id.speech_highlight_selection) return false
+                val start = minOf(richTextEdit.selectionStart, richTextEdit.selectionEnd)
+                val end = maxOf(richTextEdit.selectionStart, richTextEdit.selectionEnd)
+                richTextEdit.text?.let { SpeechHighlight.toggle(it, start, end) }
+                mode.finish()
+                return true
+            }
+
+            override fun onDestroyActionMode(mode: ActionMode) = Unit
+        }
+    }
+
+    fun setSpeechTextStyle(size: Float, style: Int? = null) {
+        val views = listOf(richTextView, richTextEdit)
+        val typefaces = speechTypefaces ?: views.map { it.typeface }.also { speechTypefaces = it }
+        views.forEachIndexed { index, view ->
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            if (style == null) view.typeface = typefaces[index]
+            else view.setTypeface(typefaces[index], style)
         }
     }
 
@@ -244,6 +302,7 @@ class RichText(context: Context, attrs: AttributeSet?) :
     fun setTypeface(typeface: Typeface) {
         richTextView.typeface = typeface
         richTextEdit.typeface = typeface
+        speechTypefaces = null
     }
 
     fun setMaxLines(lines: Int) {

@@ -5,6 +5,11 @@ apply plugin: 'com.android.application'
 apply plugin: 'com.android.legacy-kapt'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
+def speechKeystore = providers.environmentVariable("SPEECH_KEYSTORE")
+def speechKeystorePassword = providers.environmentVariable("SPEECH_KEYSTORE_PASSWORD")
+def speechVersionCode = providers.environmentVariable("SPEECH_VERSION_CODE")
+def speechApplicationId = "io.github.nfkufn.orgzly.speech"
+
 android {
     namespace = 'com.orgzly'
 
@@ -13,10 +18,10 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode 299
-        versionName "1.26.0"
-        applicationId = "com.orgzlyrevived"
-        resValue "string", "application_id", "com.orgzlyrevived"
+        versionCode speechVersionCode.map { it.toInteger() }.getOrElse(299)
+        versionName "1.26.0-speech"
+        applicationId = speechApplicationId
+        resValue "string", "application_id", speechApplicationId
 
         testInstrumentationRunner "com.orgzly.android.OrgzlyTestRunner"
 
@@ -47,6 +52,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (speechKeystore.isPresent()) {
+            speech {
+                storeFile = file(speechKeystore.get())
+                storePassword = speechKeystorePassword.get()
+                keyAlias = "orgzly-speech"
+                keyPassword = speechKeystorePassword.get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             shrinkResources = true
@@ -58,10 +74,11 @@ android {
 
             buildConfigField "String", "GIT_COMMIT", "\"${getCheckedOutGitCommitHash()}\""
 
-            // signingConfig signingConfigs.debug
+            if (speechKeystore.isPresent()) signingConfig = signingConfigs.speech
         }
 
         debug {
+            if (speechKeystore.isPresent()) signingConfig = signingConfigs.speech
             buildConfigField "boolean", "LOG_DEBUG", "true"
 
             buildConfigField "String", "DROPBOX_REFRESH_TOKEN", gradle.ext.appProperties.getProperty("dropbox.refresh_token", '""')

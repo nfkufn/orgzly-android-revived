@@ -18,6 +18,11 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/speech_format"
+        android:title="@string/speech_format"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/clock"
         android:icon="@drawable/ic_hourglass_empty"
         app:showAsAction="never"

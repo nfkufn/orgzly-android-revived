@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_timer">Speech timer</string>
+    <string name="speech_timer_description">Speech timer, %1$s</string>
+    <string name="speech_pause">Pause</string>
+    <string name="speech_resume">Resume</string>
+    <string name="speech_reset">Reset</string>
+    <string name="speech_confirm_reset">Reset the speech timer?</string>
+    <string name="speech_format">Speech formatting</string>
+    <string name="speech_type">Note type</string>
+    <string name="speech_outline">Outline point</string>
+    <string name="speech_thought">My thought</string>
+    <string name="speech_verse">Bible verse</string>
+    <string name="speech_dim">Dim this note</string>
+    <string name="speech_undim">Undim this note</string>
+    <string name="speech_highlight">Highlight</string>
+    <item type="id" name="speech_highlight_selection" />
+</resources>

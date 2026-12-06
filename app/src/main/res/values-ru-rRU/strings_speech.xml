@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_timer">Таймер выступления</string>
+    <string name="speech_timer_description">Таймер выступления, %1$s</string>
+    <string name="speech_pause">Пауза</string>
+    <string name="speech_resume">Продолжить</string>
+    <string name="speech_reset">Сбросить</string>
+    <string name="speech_confirm_reset">Сбросить таймер выступления?</string>
+    <string name="speech_format">Оформление выступления</string>
+    <string name="speech_type">Тип записи</string>
+    <string name="speech_outline">Исходный тезис</string>
+    <string name="speech_thought">Моя мысль</string>
+    <string name="speech_verse">Библейский стих</string>
+    <string name="speech_dim">Приглушить только эту запись</string>
+    <string name="speech_undim">Снять приглушение</string>
+    <string name="speech_highlight">Выделить</string>
+</resources>

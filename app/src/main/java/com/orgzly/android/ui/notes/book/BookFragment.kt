@@ -175,6 +175,7 @@ class BookFragment :
 
         // Restores selection, requires adapter
         super.onViewCreated(view, savedInstanceState)
+        viewLifecycleOwner.lifecycle.addObserver(SpeechTimer(binding.speechTimer, mBookId))
 
         layoutManager = LinearLayoutManager(context)
 

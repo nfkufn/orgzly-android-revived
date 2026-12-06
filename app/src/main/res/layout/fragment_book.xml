@@ -7,6 +7,7 @@
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeContainer"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -22,7 +23,6 @@
                 style="@style/FastScroll"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginTop="?attr/actionBarSize"
                 android:paddingTop="8dp"
                 android:paddingBottom="@dimen/padding_bottom_for_fab"
                 android:clipToPadding="false" />
@@ -57,6 +57,19 @@
             style="@style/TopToolbar"
             app:menu="@menu/book_actions"
             app:navigationIcon="@drawable/ic_menu" />
+
+        <TextView
+            android:id="@+id/speech_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackground"
+            android:focusable="true"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textSize="15sp" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/sync_toolbar_progress"

@@ -7,6 +7,8 @@ import androidx.room.RawQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.orgzly.android.db.entity.Book
 import com.orgzly.android.db.entity.Note
+import com.orgzly.android.db.entity.NoteProperty
+import com.orgzly.android.ui.notes.SpeechStyle
 import com.orgzly.android.db.entity.NoteView
 import kotlinx.coroutines.flow.Flow
 import org.intellij.lang.annotations.Language
@@ -57,10 +59,10 @@ abstract class NoteViewDao {
     """)
     abstract fun getVisibleLiveDataNarrowed(bookId: Long, narrowedNoteId: Long): LiveData<List<NoteView>>
 
-    @RawQuery(observedEntities = [ Note::class, Book::class ])
+    @RawQuery(observedEntities = [ Note::class, Book::class, NoteProperty::class ])
     abstract fun runQueryFlow(query: SupportSQLiteQuery): Flow<List<NoteView>>
 
-    @RawQuery(observedEntities = [ Note::class, Book::class ])
+    @RawQuery(observedEntities = [ Note::class, Book::class, NoteProperty::class ])
     abstract fun runQuery(query: SupportSQLiteQuery): List<NoteView>
 
     @Query("$QUERY WHERE notes.id = :id GROUP BY notes.id")
@@ -82,6 +84,11 @@ abstract class NoteViewDao {
             SELECT
 
             notes.*,
+
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.TYPE}' ORDER BY position LIMIT 1) AS speech_type,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.DIMMED}' ORDER BY position LIMIT 1) AS speech_dimmed,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.TITLE_MARKS}' ORDER BY position LIMIT 1) AS speech_title_marks,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.CONTENT_MARKS}' ORDER BY position LIMIT 1) AS speech_content_marks,
 
             -- MAX() is required by SQLite's GROUP BY syntax. Since each note belongs
             -- to exactly one book, all grouped rows have identical filetags values,
@@ -145,6 +152,11 @@ abstract class NoteViewDao {
             SELECT
 
             notes.*,
+
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.TYPE}' ORDER BY position LIMIT 1) AS speech_type,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.DIMMED}' ORDER BY position LIMIT 1) AS speech_dimmed,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.TITLE_MARKS}' ORDER BY position LIMIT 1) AS speech_title_marks,
+            (SELECT value FROM note_properties WHERE note_id = notes.id AND name COLLATE NOCASE = '${SpeechStyle.CONTENT_MARKS}' ORDER BY position LIMIT 1) AS speech_content_marks,
 
             -- MAX() is required by SQLite's GROUP BY syntax. Since each note belongs
             -- to exactly one book, all grouped rows have identical filetags values,
