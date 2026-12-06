@@ -17,7 +17,7 @@ class BookPrefaceViewModel : CommonViewModel() {
     /** Repeated taps would otherwise save, and close the editor, more than once. */
     private val isSaving = AtomicBoolean(false)
 
-    fun updatePreface(bookId: Long, preface: String, isAfterword: Boolean) {
+    fun updatePreface(bookId: Long, preface: String, isAfterword: Boolean = false) {
         if (!isSaving.compareAndSet(false, true)) {
             return
         }
