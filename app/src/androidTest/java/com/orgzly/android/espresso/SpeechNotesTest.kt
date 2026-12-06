@@ -2,7 +2,6 @@ package com.orgzly.android.espresso
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.util.TypedValue
 import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -10,17 +9,19 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.longClick
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.android.material.appbar.MaterialToolbar
 import com.orgzly.R
 import com.orgzly.android.OrgzlyTest
+import com.orgzly.android.espresso.util.EspressoUtils.onActionItemClick
 import com.orgzly.android.espresso.util.EspressoUtils.onBook
+import com.orgzly.android.espresso.util.EspressoUtils.onNotesInBook
+import com.orgzly.android.espresso.util.EspressoUtils.onPreface
+import com.orgzly.android.espresso.util.EspressoUtils.recyclerViewItemCount
+import com.orgzly.android.espresso.util.EspressoUtils.replaceTextCloseKeyboard
 import com.orgzly.android.espresso.util.EspressoUtils.onNoteInBook
 import com.orgzly.android.ui.main.MainActivity
-import com.orgzly.android.ui.views.style.SpeechHighlight
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,20 +38,11 @@ class SpeechNotesTest : OrgzlyTest() {
         testUtils.setupBook(
             "Speech",
             """
-            * Outline point
-            :PROPERTIES:
-            :ORGZLY_SPEECH_DIMMED: t
-            :END:
-            ** My thought
-            :PROPERTIES:
-            :ORGZLY_SPEECH_TYPE: thought
-            :END:
-            *** Bible verse
-            :PROPERTIES:
-            :ORGZLY_SPEECH_TYPE: verse
-            :ORGZLY_SPEECH_TITLE_MARKS: 0:5
-            :END:
-            * Next section
+            Existing preface
+
+            * Existing parent
+            ** Existing child
+            * Last note
             """.trimIndent()
         )
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -108,52 +100,36 @@ class SpeechNotesTest : OrgzlyTest() {
     }
 
     @Test
-    fun localStyleSurvivesFoldingAThreeLevelOutline() {
-        assertAlpha(1, 0.45f)
-        assertAlpha(2, 1f)
-        assertAlpha(3, 1f)
-        assertTextSize(1, 19)
-        assertTextSize(2, 15)
-        assertTextSize(3, 15)
-        onNoteInBook(3, R.id.item_head_title_view).check { view, error ->
-            if (error != null) throw error
-            val verse = view as TextView
-            assertTrue(verse.typeface.isItalic)
-            assertEquals("0:5", SpeechHighlight.encode(verse.text as android.text.Spanned))
-        }
-        val parentFold = onNoteInBook(1, R.id.item_head_fold_button)
-        parentFold.perform(click())
-        onNoteInBook(2, R.id.item_head_title_view).check(matches(withText("Next section")))
-        parentFold.perform(click())
-        onNoteInBook(3, R.id.item_head_title_view).check(matches(isDisplayed()))
-        assertAlpha(3, 1f)
-        onView(withId(R.id.speech_timer)).check(matches(isDisplayed()))
-    }
+    fun afterwordAppearsAfterAllNotesAndSurvivesReopening() {
+        onNotesInBook().check(matches(recyclerViewItemCount(4)))
+        onActionItemClick(R.id.books_options_menu_book_afterword, R.string.edit_book_afterword)
+        onView(withId(R.id.fragment_book_preface_content)).perform(click())
+        onView(withId(R.id.fragment_book_preface_content_edit))
+            .perform(*replaceTextCloseKeyboard("Итоги\n\n* Текст послесловия"))
+        onView(withId(R.id.done)).perform(click())
 
-    @Test
-    fun dimAndUndimOnlyTheSelectedNote() {
-        onNoteInBook(1).perform(longClick())
-        clickDimAction(R.string.speech_undim)
-        assertAlpha(1, 1f)
+        onNoteInBook(3, R.id.item_head_title_view).check(matches(withText("Last note")))
+        onNoteInBook(4, R.id.item_preface_text_view)
+            .check(matches(withText("Итоги\n\n* Текст послесловия")))
 
-        onNoteInBook(2).perform(longClick())
-        clickDimAction(R.string.speech_dim)
-        assertAlpha(1, 1f)
-        assertAlpha(2, 0.45f)
-        assertAlpha(3, 1f)
-    }
+        scenario.close()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        onBook(0).perform(click())
+        onPreface(R.id.item_preface_text_view).check(matches(withText("Existing preface")))
+        onNoteInBook(4, R.id.item_preface_text_view)
+            .check(matches(withText("Итоги\n\n* Текст послесловия")))
+        onView(withId(R.id.item_afterword)).perform(click())
 
-    private fun clickDimAction(title: Int) {
-        scenario.onActivity { activity ->
-            val toolbar = activity.findViewById<MaterialToolbar>(R.id.top_toolbar)
-            val action = checkNotNull(toolbar.menu.findItem(R.id.speech_toggle_dim)) {
-                "The notebook toolbar did not enter note selection mode"
-            }
-            assertTrue("The dimming action must be visible for one selected note", action.isVisible)
-            assertEquals(activity.getString(title), action.title.toString())
-            assertTrue("The notebook toolbar must open its overflow menu", toolbar.showOverflowMenu())
-        }
-        onView(withText(title)).perform(click())
+        onView(withId(R.id.fragment_book_preface_content)).perform(click())
+        onView(withId(R.id.fragment_book_preface_content_edit))
+            .perform(*replaceTextCloseKeyboard("Updated afterword"))
+        onView(withId(R.id.done)).perform(click())
+
+        onNoteInBook(4, R.id.item_preface_text_view).check(matches(withText("Updated afterword")))
+        onView(withId(R.id.item_afterword)).perform(click())
+        onActionItemClick(R.id.delete, R.string.delete)
+        onNoteInBook(3, R.id.item_head_title_view).check(matches(withText("Last note")))
+        onNotesInBook().check(matches(recyclerViewItemCount(4)))
     }
 
     private fun elapsedSeconds(): Int {
@@ -163,24 +139,6 @@ class SpeechNotesTest : OrgzlyTest() {
             elapsed = (view as TextView).text.split(':').fold(0) { total, value -> total * 60 + value.toInt() }
         }
         return elapsed
-    }
-
-    private fun assertAlpha(position: Int, expected: Float) {
-        onNoteInBook(position, R.id.item_head_title).check { view, error ->
-            if (error != null) throw error
-            assertEquals(expected, requireNotNull(view).alpha, 0.01f)
-        }
-    }
-
-    private fun assertTextSize(position: Int, sizeSp: Int) {
-        onNoteInBook(position, R.id.item_head_title_view).check { view, error ->
-            if (error != null) throw error
-            val text = view as TextView
-            val px = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, sizeSp.toFloat(), text.resources.displayMetrics
-            )
-            assertEquals(px, text.textSize, 0.5f)
-        }
     }
 
     private fun shell(command: String) {

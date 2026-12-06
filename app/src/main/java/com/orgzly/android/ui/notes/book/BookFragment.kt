@@ -22,6 +22,7 @@ import com.orgzly.BuildConfig
 import com.orgzly.R
 import com.orgzly.android.App
 import com.orgzly.android.BookUtils
+import com.orgzly.android.data.BookAfterword
 import com.orgzly.android.data.LogDonePolicy
 import com.orgzly.android.db.NotesClipboard
 import com.orgzly.android.db.entity.Book
@@ -252,7 +253,7 @@ class BookFragment :
                 scrollToNoteIfSet(arguments?.getLong(ARG_NOTE_ID, 0) ?: 0)
             }
 
-            viewAdapter.setPreface(book)
+            viewAdapter.setBookSections(book, viewModel.isNarrowed())
 
             setFlipperDisplayedChild(notes)
         })
@@ -389,7 +390,7 @@ class BookFragment :
         } else if (notes == null) {
             viewModel.setFlipperDisplayedChild(BookViewModel.FlipperDisplayedChild.LOADING)
 
-        } else if (notes.isNotEmpty() || viewAdapter.isPrefaceDisplayed()) {
+        } else if (notes.isNotEmpty() || viewAdapter.isPrefaceDisplayed() || viewAdapter.isAfterwordDisplayed()) {
             viewModel.setFlipperDisplayedChild(BookViewModel.FlipperDisplayedChild.LOADED)
 
         } else {
@@ -617,12 +618,8 @@ class BookFragment :
         viewModel.appBar.toModeFromSelectionCount(viewAdapter.getSelection().count)
     }
 
-    override fun onPrefaceClick() {
-        if (BuildConfig.LOG_DEBUG) LogUtils.d(TAG)
-
-        currentBook?.let {
-            listener?.onBookPrefaceEditRequest(it)
-        }
+    override fun onBookSectionClick(isAfterword: Boolean) {
+        currentBook?.let { listener?.onBookSectionEditRequest(it, isAfterword) }
     }
 
     private fun showFiletagsDialog() {
@@ -652,7 +649,7 @@ class BookFragment :
             .setView(view)
             .setPositiveButton(R.string.set) { _, _ ->
                 val newTagsText = input.text.toString().trim()
-                val newPreface = updateFiletagsInPreface(book.preface, newTagsText)
+                val newPreface = updateFiletagsInPreface(BookAfterword.split(book.preface).preface, newTagsText)
                 viewModel.updatePreface(newPreface)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -662,7 +659,8 @@ class BookFragment :
     private fun showClosedTimeDialog() {
         val book = currentBook ?: return
 
-        val current = LogDonePolicy.fromPreface(book.preface)
+        val preface = BookAfterword.split(book.preface).preface
+        val current = LogDonePolicy.fromPreface(preface)
 
         // The picker cannot offer lognotedone, so it shows as "record" and is kept as it is.
         val choices = arrayOf(
@@ -684,7 +682,7 @@ class BookFragment :
             .setSingleChoiceItems(labels, checked) { _, which -> selected = which }
             .setPositiveButton(R.string.set) { _, _ ->
                 viewModel.updatePreface(
-                    LogDonePolicy.withLogDoneInPreface(book.preface, choices[selected]))
+                    LogDonePolicy.withLogDoneInPreface(preface, choices[selected]))
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -741,6 +739,7 @@ class BookFragment :
 
             if (currentBook == null) {
                 menu.removeItem(R.id.books_options_menu_book_preface)
+                menu.removeItem(R.id.books_options_menu_book_afterword)
                 menu.removeItem(R.id.books_options_menu_book_filetags)
                 menu.removeItem(R.id.books_options_menu_book_closed_time)
             }
@@ -925,12 +924,6 @@ class BookFragment :
         for (id in listOf(R.id.paste, R.id.new_note)) {
             menu.findItem(id)?.isVisible = viewAdapter.getSelection().count == 1
         }
-        menu.findItem(R.id.speech_toggle_dim)?.apply {
-            val selected = viewAdapter.getSelection().getIds().singleOrNull()
-            isVisible = selected != null
-            val note = viewModel.data.value?.notes?.firstOrNull { it.note.id == selected }
-            setTitle(if (note?.speechDimmed == "t") R.string.speech_undim else R.string.speech_dim)
-        }
     }
 
     private fun handleActionItemClick(ids: Set<Long>, itemId: Int, item: MenuItem? = null) {
@@ -1034,11 +1027,6 @@ class BookFragment :
             R.id.notes_action_move_right ->
                 viewModel.demoteNotes(ids)
 
-            R.id.speech_toggle_dim -> {
-                ids.singleOrNull()?.let { viewModel.toggleSpeechDimmed(it) }
-                viewModel.appBar.toMode(APP_BAR_DEFAULT_MODE)
-            }
-
             R.id.note_popup_set_state,
             R.id.state ->
                 openNoteStateDialog(ids, null)
@@ -1088,9 +1076,9 @@ class BookFragment :
                 pasteNotes(Place.UNDER, 0)
             }
 
-            R.id.books_options_menu_book_preface -> {
-                onPrefaceClick()
-            }
+            R.id.books_options_menu_book_preface -> onBookSectionClick(false)
+
+            R.id.books_options_menu_book_afterword -> onBookSectionClick(true)
 
             R.id.books_options_menu_book_filetags -> {
                 showFiletagsDialog()
@@ -1222,7 +1210,7 @@ class BookFragment :
     }
 
     interface Listener : NotesFragment.Listener {
-        fun onBookPrefaceEditRequest(book: Book)
+        fun onBookSectionEditRequest(book: Book, isAfterword: Boolean)
     }
 
     companion object {

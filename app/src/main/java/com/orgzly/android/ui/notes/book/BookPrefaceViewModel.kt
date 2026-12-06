@@ -17,7 +17,7 @@ class BookPrefaceViewModel : CommonViewModel() {
     /** Repeated taps would otherwise save, and close the editor, more than once. */
     private val isSaving = AtomicBoolean(false)
 
-    fun updatePreface(bookId: Long, preface: String) {
+    fun updatePreface(bookId: Long, preface: String, isAfterword: Boolean) {
         if (!isSaving.compareAndSet(false, true)) {
             return
         }
@@ -25,7 +25,7 @@ class BookPrefaceViewModel : CommonViewModel() {
         App.EXECUTORS.diskIO().execute {
             catchAndPostError {
                 try {
-                    UseCaseRunner.run(BookUpdatePreface(bookId, preface))
+                    UseCaseRunner.run(BookUpdatePreface(bookId, preface, isAfterword))
                 } catch (e: Throwable) {
                     // Can be saved again once the error is shown
                     isSaving.set(false)

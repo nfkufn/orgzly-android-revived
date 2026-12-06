@@ -5,9 +5,14 @@ import com.orgzly.android.data.DataRepository
 /**
  * Both from editing preface and saving the changes and from toggling checkboxes etc.
  */
-class BookUpdatePreface(val bookId: Long, val preface: String) : UseCase() {
+class BookUpdatePreface(
+    val bookId: Long,
+    val preface: String,
+    private val isAfterword: Boolean = false
+) : UseCase() {
     override fun run(dataRepository: DataRepository): UseCaseResult {
-        dataRepository.setBookPreface(bookId, preface)
+        if (isAfterword) dataRepository.setBookAfterword(bookId, preface)
+        else dataRepository.setBookPreface(bookId, preface)
 
         return UseCaseResult(
                 modifiesLocalData = true,

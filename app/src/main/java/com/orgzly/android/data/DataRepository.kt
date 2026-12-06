@@ -20,7 +20,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonSyntaxException
 import com.orgzly.BuildConfig
 import com.orgzly.R
-import com.orgzly.android.ui.notes.SpeechStyle
 import com.orgzly.android.*
 import com.orgzly.android.data.mappers.OrgMapper
 import com.orgzly.android.db.NotesClipboard
@@ -425,13 +424,28 @@ class DataRepository @Inject constructor(
     }
 
     fun setBookPreface(bookId: Long, preface: String) {
-        val settings = OrgFileSettings.fromPreface(preface)
-        val filetags = Tags.fromList(settings?.filetags)
+        db.runInTransaction {
+            val book = db.book().get(bookId) ?: return@runInTransaction
+            val afterword = BookAfterword.split(book.preface).afterword
+            val settings = OrgFileSettings.fromPreface(preface)
+            val filetags = Tags.fromList(settings?.filetags)
 
-        db.book().updatePreface(bookId, preface, settings.title, filetags)
-        setBookPropertiesFromPreface(bookId, preface)
+            db.book().updatePreface(bookId, BookAfterword.join(preface, afterword), settings.title, filetags)
+            setBookPropertiesFromPreface(bookId, preface)
+            updateBookIsModified(bookId, true)
+        }
+    }
 
-        updateBookIsModified(bookId, true)
+    fun setBookAfterword(bookId: Long, afterword: String) {
+        db.runInTransaction {
+            val book = db.book().get(bookId) ?: return@runInTransaction
+            val sections = BookAfterword.split(book.preface)
+            val preamble = BookAfterword.join(sections.preface, afterword)
+            if (preamble != book.preface) {
+                db.book().updatePreface(bookId, preamble, book.title, book.filetags)
+                updateBookIsModified(bookId, true)
+            }
+        }
     }
 
     fun setBookLastAction(bookId: Long, action: BookAction) {
@@ -1394,19 +1408,6 @@ class DataRepository @Inject constructor(
 
     private fun setNoteProperty(noteId: Long, name: String, value: String) {
         db.noteProperty().upsert(noteId, name, value)
-    }
-
-    fun toggleSpeechDimmed(noteId: Long): Boolean {
-        return db.runInTransaction(Callable {
-            val note = getNote(noteId) ?: return@Callable false
-            val dao = db.noteProperty()
-            val previous = dao.getIgnoringCase(noteId, SpeechStyle.DIMMED)
-            val dimmed = previous.firstOrNull()?.value == "t"
-            previous.forEach { dao.delete(it) }
-            if (!dimmed) dao.upsert(noteId, SpeechStyle.DIMMED, "t")
-            updateBookIsModified(note.position.bookId, true)
-            true
-        })
     }
 
     private fun replaceNoteProperties(noteId: Long, properties: OrgProperties) {

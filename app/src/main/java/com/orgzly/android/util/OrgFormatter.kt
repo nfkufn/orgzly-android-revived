@@ -359,50 +359,16 @@ object OrgFormatter {
         return buildFromRegions(ssb, spanRegions)
     }
 
-    private fun appendHighlightedSlice(
-        target: SpannableStringBuilder, source: Spanned, start: Int, end: Int
-    ) {
-        val slice = SpannableString(source.subSequence(start, end))
-        val highlights = slice.getSpans(0, slice.length, SpeechHighlight::class.java)
-        for (highlight in highlights) {
-            val from = slice.getSpanStart(highlight)
-            val to = slice.getSpanEnd(highlight)
-            slice.removeSpan(highlight)
-            SpeechHighlight.add(slice, from, to)
-        }
-        target.append(slice)
-    }
-
-    private fun copyHighlights(
-        source: Spanned, start: Int, end: Int, target: SpannableStringBuilder,
-        renderedStart: Int, renderedLength: Int
-    ) {
-        if (start >= end) return
-        val spans = source.getSpans(start, end, SpeechHighlight::class.java)
-        for (span in spans) {
-            val from = maxOf(start, source.getSpanStart(span))
-            val to = minOf(end, source.getSpanEnd(span))
-            if (from >= to) continue
-            if (renderedLength == end - start) {
-                SpeechHighlight.add(target, renderedStart + from - start, renderedStart + to - start)
-            } else if (from == start && to == end) {
-                SpeechHighlight.add(target, renderedStart, renderedStart + renderedLength)
-            }
-        }
-    }
-
     private fun buildFromRegions(ssb: SpannableStringBuilder, spanRegions: MutableList<SpanRegion>): SpannableStringBuilder {
         if (spanRegions.isNotEmpty()) {
             val builder = SpannableStringBuilder()
-            val hasHighlights = ssb.getSpans(0, ssb.length, SpeechHighlight::class.java).isNotEmpty()
 
             var pos = 0
 
             spanRegions.forEach { region ->
                 // Append everything before region
                 if (region.start > pos) {
-                    if (hasHighlights) appendHighlightedSlice(builder, ssb, pos, region.start)
-                    else builder.append(ssb.subSequence(pos, region.start))
+                    builder.append(ssb.subSequence(pos, region.start))
                 }
 
                 // Create spanned string
@@ -413,15 +379,7 @@ object OrgFormatter {
                 }
 
                 // Append spanned string
-                val renderedStart = builder.length
                 builder.append(str)
-                if (hasHighlights && str.isNotEmpty()) {
-                    val raw = ssb.subSequence(region.start, region.end).toString()
-                    val offset = raw.lastIndexOf(str.toString())
-                    val sourceStart = if (offset >= 0) region.start + offset else region.start
-                    val sourceEnd = if (offset >= 0) sourceStart + str.length else region.end
-                    copyHighlights(ssb, sourceStart, sourceEnd, builder, renderedStart, str.length)
-                }
 
                 // Move current position after region
                 pos = region.end
@@ -429,8 +387,7 @@ object OrgFormatter {
 
             // Append the rest
             if (pos < ssb.length) {
-                if (hasHighlights) appendHighlightedSlice(builder, ssb, pos, ssb.length)
-                else builder.append(ssb.subSequence(pos, ssb.length))
+                builder.append(ssb.subSequence(pos, ssb.length))
             }
 
             return builder

@@ -690,10 +690,10 @@ public class MainActivity extends CommonActivity
     }
 
     @Override /* BookFragment */
-    public void onBookPrefaceEditRequest(Book book) {
+    public void onBookSectionEditRequest(Book book, boolean afterword) {
         if (BuildConfig.LOG_DEBUG) LogUtils.d(TAG);
 
-        DisplayManager.displayEditor(getSupportFragmentManager(), book);
+        DisplayManager.displayEditor(getSupportFragmentManager(), book, afterword);
     }
 
     @Override

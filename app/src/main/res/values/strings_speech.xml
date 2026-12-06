@@ -6,12 +6,8 @@
     <string name="speech_resume">Resume</string>
     <string name="speech_reset">Reset</string>
     <string name="speech_confirm_reset">Reset the speech timer?</string>
-    <string name="speech_type">Note type</string>
-    <string name="speech_outline">Outline point</string>
-    <string name="speech_thought">My thought</string>
-    <string name="speech_verse">Bible verse</string>
-    <string name="speech_dim">Dim this note</string>
-    <string name="speech_undim">Undim this note</string>
-    <string name="speech_highlight">Highlight</string>
-    <item type="id" name="speech_highlight_selection" />
+    <string name="book_afterword">Afterword</string>
+    <string name="edit_book_afterword">Edit afterword</string>
+    <string name="book_afterword_hint">Text displayed after the final note</string>
+    <item type="id" name="item_afterword" />
 </resources>

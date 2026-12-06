@@ -6,11 +6,7 @@
     <string name="speech_resume">Продолжить</string>
     <string name="speech_reset">Сбросить</string>
     <string name="speech_confirm_reset">Сбросить таймер выступления?</string>
-    <string name="speech_type">Тип записи</string>
-    <string name="speech_outline">Исходный тезис</string>
-    <string name="speech_thought">Моя мысль</string>
-    <string name="speech_verse">Библейский стих</string>
-    <string name="speech_dim">Приглушить только эту запись</string>
-    <string name="speech_undim">Снять приглушение</string>
-    <string name="speech_highlight">Выделить</string>
+    <string name="book_afterword">Послесловие</string>
+    <string name="edit_book_afterword">Изменить послесловие</string>
+    <string name="book_afterword_hint">Текст после последней заметки</string>
 </resources>

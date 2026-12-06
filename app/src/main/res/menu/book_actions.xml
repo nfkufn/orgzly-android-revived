@@ -35,6 +35,11 @@
         android:title="@string/edit_book_preface"/>
 
     <item
+        android:id="@+id/books_options_menu_book_afterword"
+        app:showAsAction="never"
+        android:title="@string/edit_book_afterword"/>
+
+    <item
         android:id="@+id/books_options_menu_book_filetags"
         app:showAsAction="never"
         android:title="@string/file_tags"/>

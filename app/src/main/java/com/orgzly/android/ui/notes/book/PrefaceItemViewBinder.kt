@@ -10,14 +10,17 @@ import com.orgzly.android.usecase.BookUpdatePreface
 import com.orgzly.android.usecase.UseCaseRunner
 
 class PrefaceItemViewBinder(private val context: Context) {
-    fun bind(holder: BookAdapter.PrefaceViewHolder, bookId: Long, preface: String?, isPrefaceDisplayed: Boolean) {
+    fun bind(
+        holder: BookAdapter.PrefaceViewHolder, bookId: Long, preface: String?,
+        isPrefaceDisplayed: Boolean, isAfterword: Boolean = false
+    ) {
         holder.binding.itemPrefaceText.apply {
             if (!isPrefaceDisplayed) {
                 visibility = View.GONE
                 return
             }
 
-            if (context.getString(R.string.pref_value_preface_in_book_few_lines) == AppPreferences.prefaceDisplay(context)) {
+            if (!isAfterword && context.getString(R.string.pref_value_preface_in_book_few_lines) == AppPreferences.prefaceDisplay(context)) {
                 setMaxLines(3)
             } else {
                 setMaxLines(Integer.MAX_VALUE)
@@ -31,7 +34,7 @@ class PrefaceItemViewBinder(private val context: Context) {
 
                 /* If content changes (for example by toggling the checkbox), update the note. */
                 setOnUserTextChangeListener { text ->
-                    val useCase = BookUpdatePreface(bookId, text)
+                    val useCase = BookUpdatePreface(bookId, text, isAfterword)
 
                     App.EXECUTORS.diskIO().execute {
                         UseCaseRunner.run(useCase)

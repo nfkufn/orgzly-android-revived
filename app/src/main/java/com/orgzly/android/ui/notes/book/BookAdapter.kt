@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.orgzly.R
+import com.orgzly.android.data.BookAfterword
 import com.orgzly.android.db.entity.Book
 import com.orgzly.android.db.entity.Note
 import com.orgzly.android.db.entity.NoteView
@@ -29,6 +30,7 @@ class BookAdapter(
     SelectableItemAdapter {
 
     private var currentPreface: String? = null
+    private var visibleAfterword: String? = null
 
     private val adapterSelection = Selection()
 
@@ -46,12 +48,13 @@ class BookAdapter(
 
     inner class FoldedViewHolder(view: View) : RecyclerView.ViewHolder(view)
 
-    inner class PrefaceViewHolder(val binding: ItemPrefaceBinding) :
+    inner class PrefaceViewHolder(val binding: ItemPrefaceBinding, isAfterword: Boolean) :
         RecyclerView.ViewHolder(binding.root) {
 
         init {
+            if (isAfterword) binding.root.id = R.id.item_afterword
             binding.root.setOnClickListener {
-                clickListener.onPrefaceClick()
+                clickListener.onBookSectionClick(isAfterword)
             }
         }
     }
@@ -59,6 +62,7 @@ class BookAdapter(
     override fun getItemViewType(position: Int): Int {
         return when {
             position == 0 -> R.layout.item_preface
+            isAfterwordPosition(position) -> AFTERWORD_ITEM_TYPE
             isVisible(getItem(position).note) -> VISIBLE_ITEM_TYPE
             else -> HIDDEN_ITEM_TYPE
         }
@@ -70,11 +74,11 @@ class BookAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return when (viewType) {
-            R.layout.item_preface -> {
+            R.layout.item_preface, AFTERWORD_ITEM_TYPE -> {
                 val binding = ItemPrefaceBinding.inflate(
                     LayoutInflater.from(context), parent, false)
 
-                PrefaceViewHolder(binding)
+                PrefaceViewHolder(binding, viewType == AFTERWORD_ITEM_TYPE)
             }
 
             HIDDEN_ITEM_TYPE -> {
@@ -100,6 +104,12 @@ class BookAdapter(
                 prefaceItemViewBinder.bind(holder, bookId, currentPreface, isPrefaceDisplayed())
             }
 
+            h.itemViewType == AFTERWORD_ITEM_TYPE -> {
+                prefaceItemViewBinder.bind(
+                    h as PrefaceViewHolder, bookId, visibleAfterword, true, isAfterword = true
+                )
+            }
+
             h.itemViewType == HIDDEN_ITEM_TYPE -> {
                 h.itemView.visibility = View.GONE
                 return
@@ -123,7 +133,13 @@ class BookAdapter(
         notifyDataSetChanged()
     }
 
+    override fun getItemCount() = super.getItemCount() + if (isAfterwordDisplayed()) 1 else 0
+
+    private fun isAfterwordPosition(position: Int): Boolean =
+        isAfterwordDisplayed() && position == super.getItemCount()
+
     override fun getItemId(position: Int): Long {
+        if (isAfterwordPosition(position)) return -2L
         return if (position > 0) {
             getItem(position).note.id
         } else {
@@ -142,10 +158,24 @@ class BookAdapter(
         }
     }
 
-    fun setPreface(book: Book?) {
-        currentPreface = book?.preface
+    fun setBookSections(book: Book?, isNarrowed: Boolean) {
+        val sections = BookAfterword.split(book?.preface)
+        currentPreface = sections.preface
         notifyItemChanged(0)
+
+        val previous = visibleAfterword
+        val afterword = sections.afterword.takeUnless { isNarrowed }
+        if (previous == afterword) return
+        val position = super.getItemCount()
+        visibleAfterword = afterword
+        when {
+            previous == null -> notifyItemInserted(position)
+            afterword == null -> notifyItemRemoved(position)
+            else -> notifyItemChanged(position)
+        }
     }
+
+    fun isAfterwordDisplayed() = visibleAfterword != null
 
     fun isPrefaceDisplayed(): Boolean {
         val hidden =
@@ -156,7 +186,7 @@ class BookAdapter(
     }
 
     interface OnClickListener {
-        fun onPrefaceClick()
+        fun onBookSectionClick(isAfterword: Boolean)
 
         fun onNoteClick(view: View, position: Int, noteView: NoteView)
 
@@ -168,6 +198,7 @@ class BookAdapter(
 
         const val HIDDEN_ITEM_TYPE = 0 // Not used
         const val VISIBLE_ITEM_TYPE = 1
+        private const val AFTERWORD_ITEM_TYPE = 2
 
         private val DIFF_CALLBACK: DiffUtil.ItemCallback<NoteView> =
             object : DiffUtil.ItemCallback<NoteView>() {

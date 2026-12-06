@@ -278,7 +278,11 @@ public class DisplayManager {
     }
 
     public static void displayEditor(FragmentManager fragmentManager, Book book) {
-        Fragment fragment = BookPrefaceFragment.Companion.getInstance(book.getId(), book.getPreface());
+        displayEditor(fragmentManager, book, false);
+    }
+
+    public static void displayEditor(FragmentManager fragmentManager, Book book, boolean afterword) {
+        Fragment fragment = BookPrefaceFragment.Companion.getInstance(book.getId(), afterword);
 
         replaceFragment(
                 fragmentManager,

@@ -75,9 +75,9 @@ gradle $GRADLE_OPTS app:assembleDebug
 
 * Orgzly Revived Speech
 
-This fork builds =io.github.nfkufn.orgzly.speech= alongside the original application. In an open notebook, tap the timer to start it and long-press it for pause, resume, and reset. In the note editor, choose *Note type*. In the notebook, select one note and use its selection menu to dim or undim it. Select text in the title or body while editing and choose *Highlight* to toggle yellow marking. Save the note as usual. The existing font-size setting scales the 19 sp and 15 sp sizes together.
+This fork builds =io.github.nfkufn.orgzly.speech= alongside the original application. In an open notebook, tap the timer to start it and long-press it for pause, resume, and reset. Use *Edit afterword* in the notebook menu to add text after the final note. Tap an existing afterword to edit or delete it.
 
-Speech formatting uses note-local =ORGZLY_SPEECH_*= properties in the standard Org property drawer. The properties carry half-open ranges measured in UTF-16 code units within the saved title or body. Keep those properties when exchanging Org files. Editing the text in another Org tool does not update the ranges.
+The afterword travels in a =# orgzly-afterword-v1:= Org comment before the first heading. The comment holds Base64-encoded UTF-8 so that line breaks and heading-like text round-trip without changing the note tree. Keep that comment when editing or syncing the file with other Org tools. Existing notebooks and note properties use the original database schema.
 
 The =Orgzly Speech test APK= workflow assembles the F-Droid build and runs local JVM tests. It also checks installation alongside the original v1.26.0 APK and runs targeted UI tests on an offline Android 17 emulator.
 

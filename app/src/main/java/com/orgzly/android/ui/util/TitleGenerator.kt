@@ -14,7 +14,6 @@ import com.orgzly.android.db.entity.NoteView
 import com.orgzly.android.db.entity.isNotEmpty
 import com.orgzly.android.db.entity.toList
 import com.orgzly.android.prefs.AppPreferences
-import com.orgzly.android.ui.views.style.SpeechHighlight
 import com.orgzly.android.util.OrgFormatter
 
 class TitleGenerator(
@@ -51,9 +50,7 @@ class TitleGenerator(
         }
 
         /* Title. */
-        val rawTitle = SpannableString(note.title)
-        SpeechHighlight.apply(rawTitle, noteView.speechTitleMarks)
-        builder.append(OrgFormatter.parse(rawTitle, context, true, false))
+        builder.append(OrgFormatter.parse(note.title, context, true, false))
 
         /* Append note ID. */
         // builder.append(TITLE_SEPARATOR).append("#").append(note.id.toString())

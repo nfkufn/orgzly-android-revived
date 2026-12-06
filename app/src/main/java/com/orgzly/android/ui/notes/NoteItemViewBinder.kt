@@ -52,8 +52,7 @@ class NoteItemViewBinder(private val context: Context, private val inBook: Boole
         setupTitle(holder, noteView)
         setupBookName(holder, noteView)
         setupPlanningTimes(holder, noteView, agendaTimeType)
-        setupContent(holder, noteView)
-        setupSpeechStyle(holder, noteView)
+        setupContent(holder, noteView.note)
         setupIndent(holder, noteView.note)
         setupBullet(holder, noteView.note)
         setupFoldingButtons(holder, noteView.note)
@@ -102,27 +101,13 @@ class NoteItemViewBinder(private val context: Context, private val inBook: Boole
         return titleGenerator.generateTitle(noteView)
     }
 
-    private fun setupSpeechStyle(holder: NoteItemViewHolder, noteView: NoteView) {
-        if (!inBook) return
-        val kind = SpeechStyle.Kind.from(noteView.speechType)
-        val style = when (kind) {
-            SpeechStyle.Kind.OUTLINE -> null
-            SpeechStyle.Kind.THOUGHT -> Typeface.NORMAL
-            SpeechStyle.Kind.VERSE -> Typeface.ITALIC
-        }
-        val size = kind.textSize(context)
-        holder.binding.itemHeadTitle.setSpeechTextStyle(size, style)
-        holder.binding.itemHeadContent.setSpeechTextStyle(size, style)
-    }
-
-    private fun setupContent(holder: NoteItemViewHolder, noteView: NoteView) {
-        val note = noteView.note
+    private fun setupContent(holder: NoteItemViewHolder, note: Note) {
         if (note.hasContent() && titleGenerator.shouldDisplayContent(note)) {
             if (AppPreferences.isFontMonospaced(context)) {
                 holder.binding.itemHeadContent.setTypeface(Typeface.MONOSPACE)
             }
 
-            holder.binding.itemHeadContent.setSourceText(note.content, noteView.speechContentMarks)
+            holder.binding.itemHeadContent.setSourceText(note.content)
 
             /* If content changes (for example by toggling the checkbox), update the note. */
             holder.binding.itemHeadContent.setOnUserTextChangeListener { str ->
@@ -208,7 +193,7 @@ class NoteItemViewBinder(private val context: Context, private val inBook: Boole
         val isArchived = tags.contains(ARCHIVE_TAG) || inheritedTags.contains(ARCHIVE_TAG)
         val isCut = NotesClipboard.cutNoteIds().contains(noteView.note.id)
 
-        val alphaValue = if (isDone || isArchived || isCut || noteView.speechDimmed == "t") {
+        val alphaValue = if (isDone || isArchived || isCut) {
             0.45f
         } else {
             1.0f

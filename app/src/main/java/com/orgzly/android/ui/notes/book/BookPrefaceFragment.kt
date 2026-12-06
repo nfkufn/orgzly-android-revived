@@ -6,11 +6,13 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import com.orgzly.BuildConfig
 import com.orgzly.R
 import com.orgzly.android.App
 import com.orgzly.android.BookUtils
+import com.orgzly.android.data.BookAfterword
 import com.orgzly.android.data.DataRepository
 import com.orgzly.android.db.entity.Book
 import com.orgzly.android.prefs.AppPreferences
@@ -29,7 +31,7 @@ class BookPrefaceFragment : CommonFragment() {
 
     private lateinit var binding: FragmentBookPrefaceBinding
 
-    private var bookId: Long = 0
+    private var isAfterword = false
 
     private var book: Book? = null
 
@@ -78,18 +80,19 @@ class BookPrefaceFragment : CommonFragment() {
             binding.fragmentBookPrefaceContent.setSourceText(str)
         }
 
-        /* Parse arguments - set content. */
-        requireArguments().apply {
-            require(containsKey(ARG_BOOK_ID)) { "No book id passed" }
-
-            require(containsKey(ARG_BOOK_PREFACE)) { "No book preface passed" }
-
-            bookId = getLong(ARG_BOOK_ID)
-
-            binding.fragmentBookPrefaceContent.setSourceText(getString(ARG_BOOK_PREFACE))
+        val args = requireArguments()
+        require(args.containsKey(ARG_BOOK_ID)) { "No book id passed" }
+        isAfterword = args.getBoolean(ARG_AFTERWORD)
+        book = dataRepository.getBook(args.getLong(ARG_BOOK_ID))
+        val sections = BookAfterword.split(book?.preface)
+        binding.fragmentBookPrefaceContent.setSourceText(
+            if (isAfterword) sections.afterword else sections.preface
+        )
+        if (isAfterword) {
+            val hint = getString(R.string.book_afterword_hint)
+            view.findViewById<TextView>(R.id.fragment_book_preface_content_view).hint = hint
+            view.findViewById<TextView>(R.id.fragment_book_preface_content_edit).hint = hint
         }
-
-        book = dataRepository.getBook(bookId)
 
         topToolbarToDefault()
 
@@ -131,7 +134,7 @@ class BookPrefaceFragment : CommonFragment() {
             }
 
             title = BookUtils.getFragmentTitleForBook(book)
-            subtitle = getString(R.string.preface_in_book)
+            subtitle = getString(if (isAfterword) R.string.book_afterword else R.string.preface_in_book)
         }
     }
 
@@ -153,7 +156,7 @@ class BookPrefaceFragment : CommonFragment() {
 
     private fun save(preface: String) {
         book?.let {
-            viewModel.updatePreface(it.id, preface)
+            viewModel.updatePreface(it.id, preface, isAfterword)
         }
     }
 
@@ -169,15 +172,15 @@ class BookPrefaceFragment : CommonFragment() {
         val FRAGMENT_TAG: String = BookPrefaceFragment::class.java.name
 
         private const val ARG_BOOK_ID = "book_id"
-        private const val ARG_BOOK_PREFACE = "book_preface"
+        private const val ARG_AFTERWORD = "afterword"
 
-        fun getInstance(bookId: Long, bookPreface: String?): BookPrefaceFragment {
+        fun getInstance(bookId: Long, isAfterword: Boolean): BookPrefaceFragment {
             val fragment = BookPrefaceFragment()
 
             /* Set arguments for a fragment. */
             val args = Bundle()
             args.putLong(ARG_BOOK_ID, bookId)
-            args.putString(ARG_BOOK_PREFACE, bookPreface)
+            args.putBoolean(ARG_AFTERWORD, isAfterword)
             fragment.arguments = args
 
             return fragment

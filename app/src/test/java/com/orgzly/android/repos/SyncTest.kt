@@ -9,6 +9,7 @@ import com.orgzly.android.BookFormat
 import com.orgzly.android.BookName
 import com.orgzly.android.LocalStorage
 import com.orgzly.android.TestUtils
+import com.orgzly.android.data.BookAfterword
 import com.orgzly.android.data.DataRepository
 import com.orgzly.android.data.DataRepositoryShims
 import com.orgzly.android.data.DbRepoBookRepository
@@ -94,6 +95,59 @@ class SyncTest {
         AppPreferences.inheritedTagsInSearchResults(context, true)
         AppPreferences.colorTheme(context, "light")
         AppPreferences.logMajorEvents(context, true)
+    }
+
+    @Test
+    fun afterwordSurvivesOrgExportImportAndSyncOfExistingNotebook() {
+        val repo = testUtils.setupRepo(RepoType.MOCK, "mock://repo-a")
+        val original = """
+            #+TITLE: Старый конспект
+            #+FILETAGS: :talk:
+            Предисловие
+            * Первый
+            ** Вложенный
+            :PROPERTIES:
+            :ORGZLY_SPEECH_TYPE: verse
+            :END:
+            Текст и [[https://example.org][ссылка]].
+            *** Третий уровень
+            * Последний
+        """.trimIndent()
+        testUtils.setupRook(repo, "mock://repo-a/legacy.org", original, "legacy-1", 1400067156000L)
+        testUtils.sync()
+        val book = dataRepository.getBook("legacy")!!
+        val originalNotes = dataRepository.getNotes(book.name).map {
+            Triple(it.note.position.level, it.note.title, it.note.content)
+        }
+        val originalExport = dataRepository.getBookContent(book.name, BookFormat.ORG)
+        val afterword = "Итоги ☕\n\n* Это текст, не заголовок\n#+TITLE: не настройка\n"
+        assertNull(BookAfterword.split(book.preface).afterword)
+
+        dataRepository.setBookAfterword(book.id, afterword)
+        assertTrue(dataRepository.getBook(book.id)!!.isModified)
+        val updatedPreface = book.preface + "\nНовая строка"
+        dataRepository.setBookPreface(book.id, updatedPreface)
+
+        val exported = requireNotNull(dataRepository.getBookContent(book.name, BookFormat.ORG))
+        assertTrue(exported.contains("# orgzly-afterword-v1: "))
+        val copy = dataRepository.loadBookFromStream(
+            "imported", BookFormat.ORG, exported.byteInputStream()
+        )!!.book
+        assertEquals(BookAfterword.Sections(updatedPreface, afterword), BookAfterword.split(copy.preface))
+        assertEquals(originalNotes, dataRepository.getNotes(copy.name).map {
+            Triple(it.note.position.level, it.note.title, it.note.content)
+        })
+        assertTrue(dataRepository.getBookContent(copy.name, BookFormat.ORG)!!.contains(":ORGZLY_SPEECH_TYPE: verse"))
+
+        testUtils.sync()
+        dataRepository.forceLoadBook(book.id)
+        val reloaded = dataRepository.getBook(book.name)!!
+        assertEquals(afterword, BookAfterword.split(reloaded.preface).afterword)
+        assertEquals(book.title, reloaded.title)
+        assertEquals(book.filetags, reloaded.filetags)
+        dataRepository.setBookAfterword(reloaded.id, "")
+        dataRepository.setBookPreface(reloaded.id, book.preface.orEmpty())
+        assertEquals(originalExport, dataRepository.getBookContent(book.name, BookFormat.ORG))
     }
 
     @Test

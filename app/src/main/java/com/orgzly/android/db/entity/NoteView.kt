@@ -69,16 +69,7 @@ data class NoteView(
         val eventHour : Int? = null,
 
         @ColumnInfo(name = "book_name")
-        val bookName: String,
-
-        @ColumnInfo(name = "speech_type")
-        val speechType: String? = null,
-        @ColumnInfo(name = "speech_dimmed")
-        val speechDimmed: String? = null,
-        @ColumnInfo(name = "speech_title_marks")
-        val speechTitleMarks: String? = null,
-        @ColumnInfo(name = "speech_content_marks")
-        val speechContentMarks: String? = null
+        val bookName: String
 ) {
     fun hasInheritedTags(): Boolean {
         return !inheritedTags.isNullOrBlank()

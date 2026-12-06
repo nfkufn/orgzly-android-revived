@@ -36,7 +36,6 @@ import com.orgzly.android.db.entity.BookView
 import com.orgzly.android.db.entity.Note
 import com.orgzly.android.prefs.AppPreferences
 import com.orgzly.android.sync.SyncRunner
-import com.orgzly.android.ui.notes.SpeechStyle
 import com.orgzly.android.ui.Breadcrumbs
 import com.orgzly.android.ui.CommonFragment
 import com.orgzly.android.ui.NotePlace
@@ -78,8 +77,6 @@ import javax.inject.Inject
 class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFragment.OnDateTimeSetListener, DrawerItem, RichText.OnModeChangeListener {
 
     private lateinit var binding: FragmentNoteBinding
-    private var speechType: String? = null
-    private var speechDimmed: String? = null
 
     @Inject
     internal lateinit var dataRepository: DataRepository
@@ -229,10 +226,8 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
             binding.content.setTypeface(Typeface.MONOSPACE)
         }
 
-        binding.title.enableHighlightSelection()
-        binding.content.enableHighlightSelection()
         binding.content.setOnUserTextChangeListener { str ->
-            binding.content.updateSourceText(str)
+            binding.content.setSourceText(str)
             viewModel.onUserContentChange(str)
         }
 
@@ -334,7 +329,6 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
     private fun removeMenuItemsForNoData(menu: Menu) {
         menu.removeItem(R.id.done)
         menu.removeItem(R.id.metadata)
-        menu.removeItem(R.id.speech_type)
         menu.removeItem(R.id.delete)
         menu.removeItem(R.id.share)
     }
@@ -345,24 +339,22 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
                 userSave()
             }
 
-            R.id.speech_type -> showSpeechTypes()
-
             R.id.clock_in -> {
                 val content = binding.content.getSourceText()?.toString()
                 val newContent = OrgFormatter.clockIn(content)
-                binding.content.updateSourceText(newContent)
+                binding.content.setSourceText(newContent)
             }
 
             R.id.clock_out -> {
                 val content = binding.content.getSourceText()?.toString()
                 val newContent = OrgFormatter.clockOut(content)
-                binding.content.updateSourceText(newContent)
+                binding.content.setSourceText(newContent)
             }
 
             R.id.clock_cancel -> {
                 val content = binding.content.getSourceText()?.toString()
                 val newContent = OrgFormatter.clockCancel(content)
-                binding.content.updateSourceText(newContent)
+                binding.content.setSourceText(newContent)
             }
 
             R.id.metadata_show_all -> {
@@ -417,7 +409,7 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
                     Collections.sort(contentLines)
                 }
                 val newContent = contentLines?.joinToString("\n")
-                binding.content.updateSourceText(newContent.orEmpty())
+                binding.content.setSourceText(newContent)
             }
 
             R.id.insert_inline_timestamp -> {
@@ -438,36 +430,6 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
 
         // Handled
         return true
-    }
-
-    private fun showSpeechTypes() {
-        val kinds = SpeechStyle.Kind.entries
-        dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.speech_type)
-            .setSingleChoiceItems(
-                kinds.map { getString(it.label) }.toTypedArray(),
-                SpeechStyle.Kind.from(speechType).ordinal
-            ) { choice, index ->
-                speechType = kinds[index].value
-                applySpeechStyle()
-                choice.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun applySpeechStyle() {
-        val kind = SpeechStyle.Kind.from(speechType)
-        val style = when (kind) {
-            SpeechStyle.Kind.OUTLINE -> null
-            SpeechStyle.Kind.THOUGHT -> Typeface.NORMAL
-            SpeechStyle.Kind.VERSE -> Typeface.ITALIC
-        }
-        val alpha = if (speechDimmed == "t") 0.45f else 1f
-        for (text in listOf(binding.title, binding.content)) {
-            text.setSpeechTextStyle(kind.textSize(requireContext()), style)
-            text.alpha = alpha
-        }
     }
 
     private fun isNoteContentFolded(): Boolean {
@@ -545,13 +507,8 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
         // Priority
         setPriorityView(payload.priority)
 
-        val speechProperties = payload.properties.all.associate { it.name.uppercase() to it.value }
-        speechType = speechProperties[SpeechStyle.TYPE]
-        speechDimmed = speechProperties[SpeechStyle.DIMMED]
-        applySpeechStyle()
-
         // Title
-        binding.title.setSourceText(payload.title, speechProperties[SpeechStyle.TITLE_MARKS])
+        binding.title.setSourceText(payload.title)
 
         // Tags
         setTagsView(payload.tags)
@@ -564,14 +521,12 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
         // Properties
         binding.propertiesContainer.removeAllViews()
         for (property in payload.properties.all) {
-            if (property.name.uppercase() !in SpeechStyle.properties) {
-                addPropertyToList(property.name, property.value)
-            }
+            addPropertyToList(property.name, property.value)
         }
         addPropertyToList(null, null)
 
         // Content
-        binding.content.setSourceText(payload.content, speechProperties[SpeechStyle.CONTENT_MARKS])
+        binding.content.setSourceText(payload.content)
     }
 
     private fun addPropertyToList(propName: String?, propValue: String?) {
@@ -668,15 +623,6 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
         val title = binding.title.getSourceText().toString().replace("\n".toRegex(), " ").trim { it <= ' ' }
 
         val content = binding.content.getSourceText()?.toString().orEmpty()
-
-        speechType?.let { properties.put(SpeechStyle.TYPE, it) }
-        speechDimmed?.let { properties.put(SpeechStyle.DIMMED, it) }
-        binding.title.highlightRanges(title).takeIf { it.isNotEmpty() }?.let {
-            properties.put(SpeechStyle.TITLE_MARKS, it)
-        }
-        binding.content.highlightRanges(content).takeIf { it.isNotEmpty() }?.let {
-            properties.put(SpeechStyle.CONTENT_MARKS, it)
-        }
 
         // TODO: Create a function (extension?) for this
         val state = if (TextUtils.isEmpty(binding.stateButton.text))
