@@ -25,10 +25,10 @@ jobs:
               for failure in ET.parse(path).iter('failure'):
                   message = failure.text or ''
                   for line in message.splitlines():
-                      if not re.search(r'toolbar|menu|title|SpeechNotesTest|select', line, re.I):
+                      if not re.search(r'text=|content-desc|toolbar|menu|title|SpeechNotesTest|select', line, re.I):
                           continue
                       attrs = re.findall(r'(?:id|text|title|visibility|is-selected|content-desc)=[^,}]+', line)
-                      line = ' '.join(attrs) if attrs else line.strip()
+                      line = (line.split('{')[0] + ' ' + ' '.join(attrs)) if attrs else line.strip()
                       line = line.replace('%', '%25').replace('\r', '%0D')
                       print('::notice::' + line[:600])
           PY
