@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   report:
-    if: github.event.head_commit.message == 'Diagnose the Android 17 test failure'
+    if: startsWith(github.event.head_commit.message, 'Diagnose the Android 17 test failure')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -35,7 +35,7 @@ jobs:
                   else:
                       lines = (failed.text or '').splitlines()
                       source = [line.strip() for line in lines if 'SpeechNotesTest.kt' in line]
-                      message = failed.get('message', '') + ' ' + ' '.join(source)
+                      message = failed.get('message', '') + ' ' + ' '.join(lines[:7] + source)
                       message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                       print('::error::' + case.get('name', '') + ': ' + message[:10000])
           PY
