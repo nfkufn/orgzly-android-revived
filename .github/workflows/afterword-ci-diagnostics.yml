@@ -1,0 +1,27 @@
+name: Read afterword JVM build diagnostics
+on:
+  push:
+    branches: [feature/speech-notes]
+    paths: [.github/workflows/afterword-ci-diagnostics.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh run view 47629968474 --log-failed --repo "$GH_REPO" > "$RUNNER_TEMP/afterword-ci.log"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+
+          log = Path(os.environ["RUNNER_TEMP"], "afterword-ci.log").read_text()
+          match = re.compile(r"(?:\be: file:|\berror:|FAILED|What went wrong|compile\w*UnitTest|Exception)")
+          for line in (line for line in log.splitlines() if match.search(line)):
+              line = line.replace("%", "%25").replace("\r", "%0D")
+              print("::notice::" + line[-1300:])
+          PY
