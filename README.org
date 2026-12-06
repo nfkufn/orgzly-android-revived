@@ -73,6 +73,23 @@ Due to [[https://github.com/NixOS/nixpkgs/issues/402297][this nixpkgs issue]], y
 gradle $GRADLE_OPTS app:assembleDebug
 #+end_src
 
+* Orgzly Revived Speech
+
+This fork builds =io.github.nfkufn.orgzly.speech= alongside the original application. In an open notebook, tap the timer to start it and long-press it for pause, resume, and reset. In the note editor, use *Speech formatting* to set the note type or dim that note. Select text in the title or body while editing and choose *Highlight* to toggle yellow marking. Save the note as usual. The existing font-size setting scales the 19 sp and 15 sp sizes together.
+
+Speech formatting uses note-local =ORGZLY_SPEECH_*= properties in the standard Org property drawer. The properties carry half-open ranges measured in UTF-16 code units within the saved title or body. Keep those properties when exchanging Org files. Editing the text in another Org tool does not update the ranges.
+
+The =Orgzly Speech test APK= workflow assembles the F-Droid build and runs local JVM tests. It also checks installation alongside the original v1.26.0 APK and runs targeted UI tests on an offline Android 17 emulator.
+
+For releases, generate a dedicated PKCS#12 signing key and keep a private backup of the keystore and its password. Use the same key for each build that should update the installed app.
+
+#+begin_src shell
+keytool -genkeypair -storetype PKCS12 -keystore orgzly-speech.p12 \
+  -alias orgzly-speech -keyalg RSA -keysize 3072 -validity 10000
+#+end_src
+
+Add the base64-encoded keystore as the repository Actions secret =ORGZLY_SPEECH_KEYSTORE_BASE64= and its password as =ORGZLY_SPEECH_KEYSTORE_PASSWORD=. With both configured, a successful build publishes =orgzly-speech.apk= as a prerelease asset for direct download. A run without the secrets uses a runner-generated debug key and produces a ZIP artifact for disposable testing.
+
 * Contributing
 
 Please feel free to get involved in the project on GitHub by contributing issues, ideas, or features! 

@@ -63,9 +63,6 @@ jobs:
         if: always()
         run: rm -f -- "$RUNNER_TEMP/orgzly-speech.p12"
 
-      - name: Run F-Droid JVM tests
-        run: ./gradlew --console=plain testFdroidDebugUnitTest
-
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -73,12 +70,63 @@ jobs:
           path: orgzly-speech.apk
           if-no-files-found: error
 
+      - name: Run F-Droid JVM tests
+        run: ./gradlew --console=plain testFdroidDebugUnitTest
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: orgzly-speech-tests
           path: app/build/test-results/testFdroidDebugUnitTest/*.xml
+
+  android-17:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e # v6.1.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: orgzly-speech-apk
+      - name: Download original Orgzly Revived v1.26.0
+        run: |
+          curl -fsSL --retry 3 https://github.com/orgzly-revived/orgzly-android-revived/releases/download/v1.26.0/orgzly-revived-fdroid-1.26.0.apk -o "$RUNNER_TEMP/orgzly-original.apk"
+          printf '%s  %s\n' 784dbc823a0adc69e334246dfb0a755e808339bdc706220018a32e10a31fd210 "$RUNNER_TEMP/orgzly-original.apk" | sha256sum --check
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test side-by-side installation and Android 17 offline
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          system-image-api-level: '37.0'
+          arch: x86_64
+          disable-spellchecker: true
+          script: |
+            adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx 37
+            adb install "$RUNNER_TEMP/orgzly-original.apk"
+            adb install orgzly-speech.apk
+            adb shell pm path com.orgzlyrevived | grep '^package:'
+            adb shell pm path io.github.nfkufn.orgzly.speech | grep '^package:'
+            adb uninstall io.github.nfkufn.orgzly.speech
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            ./gradlew --no-configuration-cache --console=plain connectedFdroidDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.orgzly.android.espresso.SpeechNotesTest
+      - name: Upload device test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orgzly-speech-android17-tests
+          path: app/build/outputs/androidTest-results/connected/**/*.xml
 
   publish:
     needs: build
