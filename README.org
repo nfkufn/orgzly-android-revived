@@ -88,7 +88,7 @@ keytool -genkeypair -storetype PKCS12 -keystore orgzly-speech.p12 \
   -alias orgzly-speech -keyalg RSA -keysize 3072 -validity 10000
 #+end_src
 
-Add the base64-encoded keystore as the repository Actions secret =ORGZLY_SPEECH_KEYSTORE_BASE64= and its password as =ORGZLY_SPEECH_KEYSTORE_PASSWORD=. With both configured, a successful build publishes =orgzly-speech.apk= as a prerelease asset for direct download. A run without the secrets uses a runner-generated debug key and produces a ZIP artifact for disposable testing.
+Add the base64-encoded keystore as the repository Actions secret =ORGZLY_SPEECH_KEYSTORE_BASE64= and its password as =ORGZLY_SPEECH_KEYSTORE_PASSWORD=. With both configured, a successful build publishes =orgzly-speech.apk= as a prerelease asset for direct download. A run without the secrets uses a runner-generated debug key and produces a directly downloadable APK artifact for disposable testing. Sign in to GitHub on the phone and download the APK from the workflow run.
 
 * Contributing
 

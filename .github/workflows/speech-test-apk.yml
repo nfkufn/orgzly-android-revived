@@ -66,8 +66,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: orgzly-speech-apk
           path: orgzly-speech.apk
+          archive: false
           if-no-files-found: error
 
       - name: Run F-Droid JVM tests
@@ -93,7 +93,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e # v6.1.0
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: orgzly-speech-apk
+          name: orgzly-speech.apk
       - name: Download original Orgzly Revived v1.26.0
         run: |
           curl -fsSL --retry 3 https://github.com/orgzly-revived/orgzly-android-revived/releases/download/v1.26.0/orgzly-revived-fdroid-1.26.0.apk -o "$RUNNER_TEMP/orgzly-original.apk"
@@ -129,7 +129,7 @@ jobs:
           path: app/build/outputs/androidTest-results/connected/**/*.xml
 
   publish:
-    needs: build
+    needs: [build, android-17]
     if: needs.build.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -137,7 +137,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: orgzly-speech-apk
+          name: orgzly-speech.apk
 
       - name: Publish direct APK download
         env:
