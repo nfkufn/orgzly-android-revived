@@ -12,9 +12,9 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.appbar.MaterialToolbar
 import com.orgzly.R
 import com.orgzly.android.OrgzlyTest
-import com.orgzly.android.espresso.util.EspressoUtils.onActionItemClick
 import com.orgzly.android.espresso.util.EspressoUtils.onBook
 import com.orgzly.android.espresso.util.EspressoUtils.onNotesInBook
 import com.orgzly.android.espresso.util.EspressoUtils.onPreface
@@ -101,8 +101,9 @@ class SpeechNotesTest : OrgzlyTest() {
 
     @Test
     fun afterwordAppearsAfterAllNotesAndSurvivesReopening() {
+        onNoteInBook(3, R.id.item_head_title_view).check(matches(withText("Last note")))
         onNotesInBook().check(matches(recyclerViewItemCount(4)))
-        onActionItemClick(R.id.books_options_menu_book_afterword, R.string.edit_book_afterword)
+        clickToolbarAction(R.id.books_options_menu_book_afterword, R.string.edit_book_afterword)
         onView(withId(R.id.fragment_book_preface_content)).perform(click())
         onView(withId(R.id.fragment_book_preface_content_edit))
             .perform(*replaceTextCloseKeyboard("Итоги\n\n* Текст послесловия"))
@@ -127,9 +128,22 @@ class SpeechNotesTest : OrgzlyTest() {
 
         onNoteInBook(4, R.id.item_preface_text_view).check(matches(withText("Updated afterword")))
         onView(withId(R.id.item_afterword)).perform(click())
-        onActionItemClick(R.id.delete, R.string.delete)
+        clickToolbarAction(R.id.delete, R.string.delete)
         onNoteInBook(3, R.id.item_head_title_view).check(matches(withText("Last note")))
         onNotesInBook().check(matches(recyclerViewItemCount(4)))
+    }
+
+    private fun clickToolbarAction(id: Int, title: Int) {
+        scenario.onActivity { activity ->
+            val toolbar = activity.findViewById<MaterialToolbar>(R.id.top_toolbar)
+            val item = checkNotNull(toolbar.menu.findItem(id)) {
+                "The active toolbar does not contain ${activity.getString(title)}"
+            }
+            assertTrue(item.isVisible)
+            assertEquals(activity.getString(title), item.title.toString())
+            assertTrue("The active toolbar must open its overflow menu", toolbar.showOverflowMenu())
+        }
+        onView(withText(title)).perform(click())
     }
 
     private fun elapsedSeconds(): Int {
