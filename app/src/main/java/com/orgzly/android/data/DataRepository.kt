@@ -20,6 +20,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonSyntaxException
 import com.orgzly.BuildConfig
 import com.orgzly.R
+import com.orgzly.android.ui.notes.SpeechStyle
 import com.orgzly.android.*
 import com.orgzly.android.data.mappers.OrgMapper
 import com.orgzly.android.db.NotesClipboard
@@ -1393,6 +1394,19 @@ class DataRepository @Inject constructor(
 
     private fun setNoteProperty(noteId: Long, name: String, value: String) {
         db.noteProperty().upsert(noteId, name, value)
+    }
+
+    fun toggleSpeechDimmed(noteId: Long): Boolean {
+        return db.runInTransaction(Callable {
+            val note = getNote(noteId) ?: return@Callable false
+            val dao = db.noteProperty()
+            val previous = dao.getIgnoringCase(noteId, SpeechStyle.DIMMED)
+            val dimmed = previous.firstOrNull()?.value == "t"
+            previous.forEach { dao.delete(it) }
+            if (!dimmed) dao.upsert(noteId, SpeechStyle.DIMMED, "t")
+            updateBookIsModified(note.position.bookId, true)
+            true
+        })
     }
 
     private fun replaceNoteProperties(noteId: Long, properties: OrgProperties) {

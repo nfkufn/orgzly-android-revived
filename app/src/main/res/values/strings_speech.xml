@@ -6,7 +6,6 @@
     <string name="speech_resume">Resume</string>
     <string name="speech_reset">Reset</string>
     <string name="speech_confirm_reset">Reset the speech timer?</string>
-    <string name="speech_format">Speech formatting</string>
     <string name="speech_type">Note type</string>
     <string name="speech_outline">Outline point</string>
     <string name="speech_thought">My thought</string>

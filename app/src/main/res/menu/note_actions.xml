@@ -18,8 +18,8 @@
         app:showAsAction="ifRoom" />
 
     <item
-        android:id="@+id/speech_format"
-        android:title="@string/speech_format"
+        android:id="@+id/speech_type"
+        android:title="@string/speech_type"
         app:showAsAction="never" />
 
     <item

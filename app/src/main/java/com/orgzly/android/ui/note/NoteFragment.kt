@@ -334,7 +334,7 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
     private fun removeMenuItemsForNoData(menu: Menu) {
         menu.removeItem(R.id.done)
         menu.removeItem(R.id.metadata)
-        menu.removeItem(R.id.speech_format)
+        menu.removeItem(R.id.speech_type)
         menu.removeItem(R.id.delete)
         menu.removeItem(R.id.share)
     }
@@ -345,7 +345,7 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
                 userSave()
             }
 
-            R.id.speech_format -> showSpeechFormatting()
+            R.id.speech_type -> showSpeechTypes()
 
             R.id.clock_in -> {
                 val content = binding.content.getSourceText()?.toString()
@@ -438,23 +438,6 @@ class NoteFragment : CommonFragment(), View.OnClickListener, TimestampDialogFrag
 
         // Handled
         return true
-    }
-
-    private fun showSpeechFormatting() {
-        val dimAction = if (speechDimmed == "t") R.string.speech_undim else R.string.speech_dim
-        val options = arrayOf(getString(R.string.speech_type), getString(dimAction))
-        dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.speech_format)
-            .setItems(options) { _, selected ->
-                when (selected) {
-                    0 -> showSpeechTypes()
-                    1 -> {
-                        speechDimmed = if (speechDimmed == "t") null else "t"
-                        applySpeechStyle()
-                    }
-                }
-            }
-            .show()
     }
 
     private fun showSpeechTypes() {

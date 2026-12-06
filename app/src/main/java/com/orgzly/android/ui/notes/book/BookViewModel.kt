@@ -3,6 +3,7 @@ package com.orgzly.android.ui.notes.book
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.switchMap
+import com.orgzly.android.usecase.NoteToggleSpeechDimmed
 import com.orgzly.android.App
 import com.orgzly.android.data.DataRepository
 import com.orgzly.android.db.NotesClipboard
@@ -146,6 +147,10 @@ class BookViewModel(private val dataRepository: DataRepository, val bookId: Long
 
     fun deleteNotes(ids: Set<Long>) {
         runUseCase(NoteDelete(bookId, ids))
+    }
+
+    fun toggleSpeechDimmed(noteId: Long) {
+        runUseCase(NoteToggleSpeechDimmed(noteId))
     }
 
     fun promoteNotes(ids: Set<Long>) {

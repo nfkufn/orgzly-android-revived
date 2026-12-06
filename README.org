@@ -75,7 +75,7 @@ gradle $GRADLE_OPTS app:assembleDebug
 
 * Orgzly Revived Speech
 
-This fork builds =io.github.nfkufn.orgzly.speech= alongside the original application. In an open notebook, tap the timer to start it and long-press it for pause, resume, and reset. In the note editor, use *Speech formatting* to set the note type or dim that note. Select text in the title or body while editing and choose *Highlight* to toggle yellow marking. Save the note as usual. The existing font-size setting scales the 19 sp and 15 sp sizes together.
+This fork builds =io.github.nfkufn.orgzly.speech= alongside the original application. In an open notebook, tap the timer to start it and long-press it for pause, resume, and reset. In the note editor, choose *Note type*. In the notebook, select one note and use its selection menu to dim or undim it. Select text in the title or body while editing and choose *Highlight* to toggle yellow marking. Save the note as usual. The existing font-size setting scales the 19 sp and 15 sp sizes together.
 
 Speech formatting uses note-local =ORGZLY_SPEECH_*= properties in the standard Org property drawer. The properties carry half-open ranges measured in UTF-16 code units within the saved title or body. Keep those properties when exchanging Org files. Editing the text in another Org tool does not update the ranges.
 

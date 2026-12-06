@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.longClick
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -124,6 +125,21 @@ class SpeechNotesTest : OrgzlyTest() {
         onNoteInBook(2, R.id.item_head_title_view).check(matches(isDisplayed()))
         assertAlpha(2, 1f)
         onView(withId(R.id.speech_timer)).check(matches(isDisplayed()))
+    }
+
+    @Test
+    fun dimAndUndimOnlyTheSelectedNote() {
+        onNoteInBook(0).perform(longClick())
+        openActionBarOverflowOrOptionsMenu(context)
+        onView(withText(R.string.speech_undim)).perform(click())
+        assertAlpha(0, 1f)
+
+        onNoteInBook(1).perform(longClick())
+        openActionBarOverflowOrOptionsMenu(context)
+        onView(withText(R.string.speech_dim)).perform(click())
+        assertAlpha(0, 1f)
+        assertAlpha(1, 0.45f)
+        assertAlpha(2, 1f)
     }
 
     private fun elapsedSeconds(): Int {

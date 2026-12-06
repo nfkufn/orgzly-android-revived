@@ -925,6 +925,12 @@ class BookFragment :
         for (id in listOf(R.id.paste, R.id.new_note)) {
             menu.findItem(id)?.isVisible = viewAdapter.getSelection().count == 1
         }
+        menu.findItem(R.id.speech_toggle_dim)?.apply {
+            val selected = viewAdapter.getSelection().getIds().singleOrNull()
+            isVisible = selected != null
+            val note = viewModel.data.value?.notes?.firstOrNull { it.note.id == selected }
+            setTitle(if (note?.speechDimmed == "t") R.string.speech_undim else R.string.speech_dim)
+        }
     }
 
     private fun handleActionItemClick(ids: Set<Long>, itemId: Int, item: MenuItem? = null) {
@@ -1027,6 +1033,11 @@ class BookFragment :
 
             R.id.notes_action_move_right ->
                 viewModel.demoteNotes(ids)
+
+            R.id.speech_toggle_dim -> {
+                ids.singleOrNull()?.let { viewModel.toggleSpeechDimmed(it) }
+                viewModel.appBar.toMode(APP_BAR_DEFAULT_MODE)
+            }
 
             R.id.note_popup_set_state,
             R.id.state ->

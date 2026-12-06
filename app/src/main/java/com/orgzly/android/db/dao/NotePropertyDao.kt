@@ -14,6 +14,9 @@ abstract class NotePropertyDao : BaseDao<NoteProperty> {
     @Query("SELECT * FROM note_properties WHERE note_id = :noteId AND name = :name ORDER BY position")
     abstract fun get(noteId: Long, name: String): List<NoteProperty>
 
+    @Query("SELECT * FROM note_properties WHERE note_id = :noteId AND name = :name COLLATE NOCASE ORDER BY position")
+    abstract fun getIgnoringCase(noteId: Long, name: String): List<NoteProperty>
+
     /** The note's own value, else the nearest ancestor's. Null when no ancestor sets it. */
     @Query("""
         SELECT p.value
