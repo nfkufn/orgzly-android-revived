@@ -50,6 +50,7 @@ class SpeechNotesTest : OrgzlyTest() {
             :ORGZLY_SPEECH_TYPE: verse
             :ORGZLY_SPEECH_TITLE_MARKS: 0:5
             :END:
+            * Next section
             """.trimIndent()
         )
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -108,38 +109,40 @@ class SpeechNotesTest : OrgzlyTest() {
 
     @Test
     fun localStyleSurvivesFoldingAThreeLevelOutline() {
-        assertAlpha(0, 0.45f)
-        assertAlpha(1, 1f)
+        assertAlpha(1, 0.45f)
         assertAlpha(2, 1f)
-        assertTextSize(0, 19)
-        assertTextSize(1, 15)
+        assertAlpha(3, 1f)
+        assertTextSize(1, 19)
         assertTextSize(2, 15)
-        onNoteInBook(2, R.id.item_head_title_view).check { view, error ->
+        assertTextSize(3, 15)
+        onNoteInBook(3, R.id.item_head_title_view).check { view, error ->
             if (error != null) throw error
             val verse = view as TextView
             assertTrue(verse.typeface.isItalic)
             assertEquals("0:5", SpeechHighlight.encode(verse.text as android.text.Spanned))
         }
-        val parentFold = onNoteInBook(0, R.id.item_head_fold_button)
-        parentFold.perform(click(), click())
-        onNoteInBook(2, R.id.item_head_title_view).check(matches(isDisplayed()))
-        assertAlpha(2, 1f)
+        val parentFold = onNoteInBook(1, R.id.item_head_fold_button)
+        parentFold.perform(click())
+        onNoteInBook(2, R.id.item_head_title_view).check(matches(withText("Next section")))
+        parentFold.perform(click())
+        onNoteInBook(3, R.id.item_head_title_view).check(matches(isDisplayed()))
+        assertAlpha(3, 1f)
         onView(withId(R.id.speech_timer)).check(matches(isDisplayed()))
     }
 
     @Test
     fun dimAndUndimOnlyTheSelectedNote() {
-        onNoteInBook(0).perform(longClick())
-        openActionBarOverflowOrOptionsMenu(context)
-        onView(withText(R.string.speech_undim)).perform(click())
-        assertAlpha(0, 1f)
-
         onNoteInBook(1).perform(longClick())
         openActionBarOverflowOrOptionsMenu(context)
+        onView(withText(R.string.speech_undim)).perform(click())
+        assertAlpha(1, 1f)
+
+        onNoteInBook(2).perform(longClick())
+        openActionBarOverflowOrOptionsMenu(context)
         onView(withText(R.string.speech_dim)).perform(click())
-        assertAlpha(0, 1f)
-        assertAlpha(1, 0.45f)
-        assertAlpha(2, 1f)
+        assertAlpha(1, 1f)
+        assertAlpha(2, 0.45f)
+        assertAlpha(3, 1f)
     }
 
     private fun elapsedSeconds(): Int {

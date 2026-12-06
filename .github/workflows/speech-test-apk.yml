@@ -116,11 +116,34 @@ jobs:
             adb install orgzly-speech.apk
             adb shell pm path com.orgzlyrevived | grep '^package:'
             adb shell pm path io.github.nfkufn.orgzly.speech | grep '^package:'
+            echo "::notice::Both app packages installed on Android 17"
             adb uninstall io.github.nfkufn.orgzly.speech
             adb shell cmd connectivity airplane-mode enable
             adb shell svc wifi disable
             adb shell svc data disable
             ./gradlew --no-configuration-cache --console=plain connectedFdroidDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.orgzly.android.espresso.SpeechNotesTest
+      - name: Summarize device tests
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          for path in Path('app/build/outputs/androidTest-results/connected').rglob('*.xml'):
+              for case in ET.parse(path).iter('testcase'):
+                  failure = case.find('failure')
+                  if failure is None:
+                      failure = case.find('error')
+                  name = case.get('name', 'unnamed test')
+                  if failure is not None:
+                      message = ((failure.text or '').splitlines() or [''])[0]
+                      message = message.replace('%', '%25').replace('\r', '%0D')
+                      print(f'::error::{name}: {message}')
+                  elif case.find('skipped') is not None:
+                      print(f'::notice::Skipped {name}')
+                  else:
+                      print(f'::notice::Passed {name}')
+          PY
       - name: Upload device test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
